@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manto Store — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0f1a; --surface:#111827; --card:#162033; --border:#1e2d45;
+    --gold:#c9a227; --gold-dim:#8a6e1a; --green:#2ecc71; --red:#e74c3c;
+    --blue:#3b82f6; --purple:#a855f7; --text:#d0d8e4; --muted:#8896a8; --white:#f0f4ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;min-height:100vh}
+
+  header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;gap:10px;flex-wrap:wrap}
+  .logo{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:3px;color:var(--gold);flex-shrink:0}
+  .logo span{color:var(--white)}
+
+  .month-nav{display:flex;gap:6px;flex-wrap:wrap;flex:1;justify-content:flex-end}
+  .month-btn{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent}
+  .month-btn:hover{border-color:var(--gold-dim);color:var(--text)}
+  .month-btn.active{background:var(--gold);border-color:var(--gold);color:#0a0f1a;font-weight:700}
+  .month-btn.all-btn{border-color:var(--blue);color:var(--blue)}
+  .month-btn.all-btn.active{background:var(--blue);color:#fff}
+
+  main{padding:22px 28px;max-width:1500px;margin:0 auto}
+
+  .sec-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;cursor:pointer;user-select:none;padding:4px 0;-webkit-tap-highlight-color:transparent}
+  .sec-header.no-click{cursor:default}
+  .sec-title{font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:2px;color:var(--gold)}
+  .sec-line{flex:1;height:1px;background:var(--border)}
+  .sec-toggle{font-size:11px;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:5px 10px;transition:all .15s;flex-shrink:0}
+  .sec-header:hover .sec-toggle{color:var(--text);border-color:var(--gold-dim)}
+  .sec-body{overflow:hidden;transition:max-height .35s ease,opacity .3s ease}
+  .sec-body.collapsed{max-height:0!important;opacity:0;pointer-events:none}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:22px}
+  .kpi-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;position:relative;overflow:hidden}
+  .kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+  .kpi-card.green::before{background:var(--green)}
+  .kpi-card.red::before{background:var(--red)}
+  .kpi-card.gold::before{background:var(--gold)}
+  .kpi-card.blue::before{background:var(--blue)}
+  .kpi-card.purple::before{background:var(--purple)}
+  .kpi-label{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+  .kpi-value{font-family:'DM Mono',monospace;font-size:20px;font-weight:500;line-height:1.15;word-break:break-all}
+  .kpi-value.pos{color:var(--green)}.kpi-value.neg{color:var(--red)}
+  .kpi-value.gold{color:var(--gold)}.kpi-value.blue{color:var(--blue)}.kpi-value.purple{color:var(--purple)}
+  .kpi-sub{font-size:10px;color:var(--muted);margin-top:4px}
+
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:22px}
+  .chart-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;min-width:0}
+  .chart-title{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .legend{display:flex;gap:10px;flex-wrap:wrap}
+  .legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+  .legend-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+  .pl-chart{display:flex;align-items:flex-end;gap:10px;height:150px}
+  .pl-group{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+  .pl-bars{display:flex;gap:3px;align-items:flex-end;justify-content:center}
+  .pl-bar{width:16px;border-radius:3px 3px 0 0;min-height:2px;position:relative;cursor:pointer}
+  .pl-bar:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--border);color:var(--white);padding:3px 7px;border-radius:4px;font-size:11px;white-space:nowrap;z-index:10;font-family:'DM Mono',monospace}
+  .pl-month-label{font-size:10px;color:var(--muted);font-weight:500}
+  .pl-ll{font-family:'DM Mono',monospace;font-size:10px;font-weight:700}
+
+  .fluxo-hint{display:none}
+
+  .bar-chart{display:flex;flex-direction:column;gap:8px}
+  .bar-row{display:flex;align-items:center;gap:8px}
+  .bar-label{width:150px;font-size:11px;color:var(--text);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+  .bar-track{flex:1;height:20px;background:var(--surface);border-radius:4px;overflow:hidden;min-width:0}
+  .bar-fill{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:6px}
+  .bar-val{font-family:'DM Mono',monospace;font-size:11px;font-weight:500}
+
+  .table-card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .table-controls{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .banco-tabs{display:flex;gap:6px}
+  .banco-tab{padding:5px 12px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s}
+  .banco-tab.clecio.active{background:var(--blue);border-color:var(--blue);color:#fff}
+  .banco-tab.luis.active{background:var(--purple);border-color:var(--purple);color:#fff}
+  .banco-tab.ambos.active{background:var(--gold);border-color:var(--gold);color:#0a0f1a}
+  .period-label{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);padding:3px 8px;background:var(--surface);border-radius:4px}
+  table{width:100%;border-collapse:collapse}
+  th{background:var(--surface);color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:9px 14px;text-align:left;border-bottom:1px solid var(--border)}
+  td{padding:8px 14px;border-bottom:1px solid #141e2e;font-size:12px;color:var(--text)}
+  tr:hover td{background:#1a2540}
+  tr:last-child td{border-bottom:none}
+  .tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.5px}
+  .tag-venda{background:#1a4a2e;color:var(--green)}
+  .tag-compra{background:#4a1a1a;color:var(--red)}
+  .tag-despesa{background:#4a3a1a;color:#e67e22}
+  .tag-transf{background:#1a2a4a;color:var(--blue)}
+  .mono{font-family:'DM Mono',monospace;font-size:11px}
+  .pos{color:var(--green)}.neg{color:var(--red)}
+
+  .estoque-summary{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .estoque-kpi{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 16px;display:flex;align-items:center;gap:10px}
+  .estoque-kpi-val{font-family:'DM Mono',monospace;font-size:22px;color:var(--gold);font-weight:500}
+  .estoque-kpi-label{font-size:11px;color:var(--muted)}
+  .estoque-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px}
+  .estoque-item{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:10px 13px;display:flex;justify-content:space-between;align-items:center;transition:border-color .15s}
+  .estoque-item:hover{border-color:var(--gold-dim)}
+  .estoque-name{font-size:11px;color:var(--text)}
+  .estoque-qty{font-family:'DM Mono',monospace;font-size:17px;color:var(--gold);font-weight:500}
+  .no-data{color:var(--muted);font-size:13px;padding:20px;text-align:center}
+  .spacer{height:32px}
+
+  /* ── MOBILE ── */
+  @media(max-width:640px){
+    header{padding:12px 16px;gap:10px}
+    .logo{font-size:22px}
+    .month-nav{gap:5px;width:100%}
+    .month-btn{padding:8px 11px;font-size:12px;flex:1;text-align:center;min-width:0}
+
+    main{padding:14px 12px}
+
+    /* KPIs: 2 colunas no mobile */
+    .kpi-grid{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+    .kpi-value{font-size:16px}
+    .kpi-label{font-size:9px}
+    .kpi-card{padding:12px}
+
+    /* Gráficos: uma coluna */
+    .two-col{grid-template-columns:1fr;gap:12px;margin-bottom:16px}
+    .chart-card{padding:14px}
+    .chart-title{font-size:10px;gap:6px}
+    .legend{gap:8px}
+    .legend-item{font-size:10px}
+
+    /* P&L chart menor */
+    .pl-chart{height:120px;gap:6px}
+    .pl-bar{width:14px}
+    .pl-month-label{font-size:9px}
+    .pl-ll{font-size:9px}
+
+    /* Barras */
+    .bar-label{width:120px;font-size:10px}
+    .bar-val{font-size:10px}
+    .bar-track{height:18px}
+
+    /* Section headers */
+    .sec-title{font-size:14px}
+    .sec-toggle{font-size:10px;padding:4px 8px}
+
+    /* Tabela — esconde colunas menos importantes */
+    table thead tr th:nth-child(5),
+    table thead tr th:nth-child(6),
+    table thead tr th:nth-child(8),
+    table tbody tr td:nth-child(5),
+    table tbody tr td:nth-child(6),
+    table tbody tr td:nth-child(8){display:none}
+    th{font-size:9px;padding:8px 8px}
+    td{font-size:11px;padding:7px 8px}
+    .mono{font-size:10px}
+    .tag{font-size:9px;padding:2px 5px}
+
+    /* Banco tabs */
+    .banco-tabs{gap:4px}
+    .banco-tab{padding:6px 10px;font-size:11px}
+    .table-controls{padding:10px 12px;gap:8px}
+    .period-label{font-size:10px}
+
+    /* Estoque */
+    .estoque-grid{grid-template-columns:repeat(2,1fr);gap:6px}
+    .estoque-item{padding:8px 10px}
+    .estoque-name{font-size:10px}
+    .estoque-qty{font-size:15px}
+    .estoque-kpi{padding:8px 12px}
+    .estoque-kpi-val{font-size:18px}
+    .estoque-kpi-label{font-size:10px}
+    .estoque-summary{gap:8px}
+  }
+
+  @media(max-width:380px){
+    .kpi-grid{grid-template-columns:1fr 1fr}
+    .kpi-value{font-size:13px}
+    .month-btn{padding:7px 8px;font-size:11px}
+    .bar-label{width:100px;font-size:9px}
+    .estoque-grid{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">★ MANTO <span>STORE</span></div>
+  <div class="month-nav" id="monthNav"></div>
+</header>
+<main>
+
+  <!-- Estoque (collapsible) -->
+  <div class="sec-header" onclick="toggleSection('estoqueBody','estoqueToggle')">
+    <div class="sec-title">Estoque</div>
+    <div class="sec-line"></div>
+    <div class="sec-toggle" id="estoqueToggle">▼ Expandir</div>
+  </div>
+  <div class="sec-body collapsed" id="estoqueBody" style="max-height:700px">
+    <div class="estoque-summary">
+      <div class="estoque-kpi"><div class="estoque-kpi-val" id="estoqueTotalVal">—</div><div class="estoque-kpi-label">Peças em estoque</div></div>
+      <div class="estoque-kpi"><div class="estoque-kpi-val" id="estoqueModelos">—</div><div class="estoque-kpi-label">Modelos disponíveis</div></div>
+    </div>
+    <div class="estoque-grid" id="estoqueGrid"></div>
+    <div style="height:16px"></div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="sec-header no-click" style="margin-top:4px">
+    <div class="sec-title">Indicadores do Período</div>
+    <div class="sec-line"></div>
+  </div>
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- Charts: P&L + Top Vendas + Top Estoque em coluna única -->
+  <div style="display:flex;flex-direction:column;gap:16px;margin-bottom:22px">
+    <div class="chart-card">
+      <div class="chart-title">
+        <span>Receita × Custo × Lucro Líquido</span>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#2ecc71"></div>Receita</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#e74c3c"></div>Custo</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#c9a227"></div>Lucro</div>
+        </div>
+      </div>
+      <div class="pl-chart" id="plChart"></div>
+    </div>
+  </div>
+
+  <!-- Top Vendas + Estoque -->
+  <div class="two-col">
+    <div class="chart-card">
+      <div class="chart-title">Top Modelos Vendidos (Qtd)</div>
+      <div class="bar-chart" id="topVendasChart"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Top Estoque (Peças)</div>
+      <div class="bar-chart" id="topEstoqueChart"></div>
+    </div>
+  </div>
+
+  <!-- Lançamentos (collapsible) -->
+  <div class="sec-header" onclick="toggleSection('lancBody','lancToggle')">
+    <div class="sec-title">Lançamentos</div>
+    <div class="sec-line"></div>
+    <div class="sec-toggle" id="lancToggle">▼ Expandir</div>
+  </div>
+  <div class="sec-body collapsed" id="lancBody" style="max-height:3000px">
+    <div class="table-card">
+      <div class="table-controls">
+        <div class="banco-tabs">
+          <button class="banco-tab ambos active" onclick="setBanco('ambos',this)">Ambos</button>
+          <button class="banco-tab clecio" onclick="setBanco('clecio',this)">Banco Clécio</button>
+          <button class="banco-tab luis" onclick="setBanco('luis',this)">Banco Luis</button>
+        </div>
+        <span class="period-label" id="periodLabel"></span>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Data</th><th>Tipo</th><th>Modelo</th><th>Tam.</th><th>Qtd</th><th>Preço Unit.</th><th>Total</th><th>Conta</th></tr>
+        </thead>
+        <tbody id="lancamentosBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="spacer"></div>
+</main>
+
+<script>
+const DATA = {
+  meses:[
+    {label:'Dez/25',receita:20250,custo:22526.75,despesas:0,lucro_liquido:-2276.75,fluxo_clecio:3759.96,fluxo_luis:-6036.71},
+    {label:'Jan/26',receita:5925.48,custo:6862.27,despesas:138.6,lucro_liquido:-1075.39,fluxo_clecio:1744.94,fluxo_luis:-5097.08},
+    {label:'Fev/26',receita:1120,custo:3739,despesas:69.14,lucro_liquido:-2688.14,fluxo_clecio:2625.80,fluxo_luis:-8666.08},
+    {label:'Mar/26',receita:11685,custo:6400.2,despesas:88.51,lucro_liquido:5196.29,fluxo_clecio:6797.09,fluxo_luis:-7641.08},
+  ],
+  estoque:[
+    {modelo:'Brasil 26/27 Azul Fem',total:16},{modelo:'Brasil 26/27 Azul Masc',total:11},
+    {modelo:'Cruzeiro Azul',total:8},{modelo:'Flamengo Rubro Negra',total:8},
+    {modelo:'Brasil Retro 2004 Azul nº10',total:7},{modelo:'Brasil Retro 1998 (R9)',total:6},
+    {modelo:'Brasil Retro 2004 Azul R9',total:6},{modelo:'Brasil Retro 1994 Azul',total:5},
+    {modelo:'Brasil Retro 2004',total:5},{modelo:'Brasil 26/27 Jogador Amarela',total:4},
+    {modelo:'Ajax',total:3},{modelo:'Barcelona',total:3},{modelo:'Bayer de M. Preta',total:3},
+    {modelo:'Bayer de Munique 125 anos',total:3},{modelo:'Chelsea Branca',total:3},
+    {modelo:'Corinthians Fem Preta',total:3},{modelo:'Fluminense III Preta',total:3},
+    {modelo:'Manchester United Preta',total:3},{modelo:'Barcelona Comemorativa',total:2},
+    {modelo:'Barcelona Retro',total:2},{modelo:'Bayer de M. Vermelha',total:2},
+    {modelo:'Chelsea III Preta',total:2},{modelo:'Corinthians Preta c/ Laranja',total:2},
+    {modelo:'Cropped Offwhite',total:2},{modelo:'Cruzeiro Branca',total:2},
+    {modelo:'Cruzeiro Third',total:2},{modelo:'Denver Nuggets Jokic',total:2},
+    {modelo:'Flamengo Icons',total:2},{modelo:'Flamengo Rossi',total:2},
+    {modelo:'Inter de Milan Retro',total:2},{modelo:'Lyon',total:2},
+    {modelo:'Manchester United Retro',total:2},{modelo:'Milan',total:2},
+    {modelo:'Milan Preta',total:2},{modelo:'OKC Thunder Shai',total:2},
+    {modelo:'Palmeiras Verde',total:2},{modelo:'PSG',total:2},
+    {modelo:'Real Madrid',total:2},{modelo:'Real Madrid Azul',total:2},
+    {modelo:'Real Madrid Preta',total:2},{modelo:'Alemanha Torcedor',total:1},
+    {modelo:'Arsenal Goleiro 1994/95',total:1},{modelo:'Bayer de M. Branca',total:1},
+    {modelo:'Brasil Retro 2002',total:1},{modelo:'Brasil Retro 2002 Kaka',total:1},
+    {modelo:'Chelsea Azul',total:1},{modelo:'Corinthians Branca',total:1},
+    {modelo:'Fiorentina Nintendo',total:1},{modelo:'Flamengo Baseball',total:1},
+    {modelo:'Flamengo Kids',total:1},{modelo:'Flamengo Lyfestyler',total:1},
+    {modelo:'Flamengo Retro 1995',total:1},{modelo:'Flamengo Goleiro Vermelha',total:1},
+    {modelo:'Fluminense',total:1},{modelo:'França Retro Zidane',total:1},
+    {modelo:'Hornets LaMelo Ball',total:1},{modelo:'Lakers Doncic Amarela',total:1},
+    {modelo:'Lakers Doncic Branca',total:1},{modelo:'Manchester City Branca',total:1},
+    {modelo:'México',total:1},{modelo:'Milan Retro Branca',total:1},
+    {modelo:'Oklahoma City',total:1},{modelo:'Orlando Magic Banchero',total:1},
+    {modelo:'Portugal',total:1},{modelo:'PSG Retro',total:1},
+    {modelo:'Real Madrid Branca 2006/7',total:1},
+  ],
+};
+
+const LANCS=[
+  {data:'2025-12-03',tipo:'COMPRA',modelo:'Xiao 7 Camisas',tam:'',qtd:1,preco:430.94,total:430.94,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-06',tipo:'VENDA',modelo:'Flamengo G Fuleira',tam:'G',qtd:1,preco:150,total:150,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-09',tipo:'COMPRA',modelo:'Pagamento Offline Xiao',tam:'',qtd:1,preco:55,total:55,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-10',tipo:'VENDA',modelo:'Rossi',tam:'M',qtd:1,preco:190,total:190,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-11',tipo:'VENDA',modelo:'Sp Preta',tam:'G',qtd:1,preco:170,total:170,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-11',tipo:'VENDA',modelo:'Palmeiras Amarela',tam:'M',qtd:1,preco:190,total:190,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-11',tipo:'VENDA',modelo:'Fluminense Retro',tam:'XG',qtd:1,preco:150,total:150,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-11',tipo:'VENDA',modelo:'Flamengo Offwhite',tam:'M',qtd:1,preco:200,total:200,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-13',tipo:'VENDA',modelo:'Flamengo Rubro',tam:'M',qtd:1,preco:170,total:170,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-17',tipo:'VENDA',modelo:'Corinthians Branca',tam:'M',qtd:1,preco:170,total:170,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-18',tipo:'VENDA',modelo:'Chelsea Azul',tam:'G',qtd:1,preco:200,total:200,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-18',tipo:'VENDA',modelo:'Flamengo Offwhite',tam:'P',qtd:1,preco:200,total:200,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-19',tipo:'VENDA',modelo:'Vasco Preta',tam:'G',qtd:1,preco:170,total:170,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-19',tipo:'VENDA',modelo:'Vasco Preta',tam:'G',qtd:1,preco:170,total:170,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-19',tipo:'VENDA',modelo:'West Ham',tam:'GG',qtd:1,preco:180,total:180,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-20',tipo:'VENDA',modelo:'Corinthians Branca',tam:'G',qtd:1,preco:170,total:170,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-20',tipo:'VENDA',modelo:'Vasco Preta Retro',tam:'G',qtd:1,preco:190,total:190,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-20',tipo:'COMPRA',modelo:'7 Camisas (Vivi)',tam:'',qtd:1,preco:356.23,total:356.23,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-20',tipo:'COMPRA',modelo:'7 Camisas (Vivi)',tam:'',qtd:1,preco:336.87,total:336.87,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-20',tipo:'COMPRA',modelo:'47 Camisas (Pantoja)',tam:'',qtd:1,preco:3895,total:3895,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-20',tipo:'COMPRA',modelo:'Pantoja 13 Camisas',tam:'',qtd:1,preco:150,total:150,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-20',tipo:'VENDA',modelo:'Botafogo',tam:'G',qtd:1,preco:170,total:170,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-21',tipo:'VENDA',modelo:'Alemanha Jogador',tam:'M',qtd:1,preco:210,total:210,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-21',tipo:'VENDA',modelo:'Corinthians Preta',tam:'M',qtd:1,preco:170,total:170,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-21',tipo:'COMPRA',modelo:'Pantoja 13 Camisas',tam:'',qtd:1,preco:1900,total:1900,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-24',tipo:'VENDA',modelo:'Flamengo Rubro',tam:'G',qtd:1,preco:170,total:170,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-24',tipo:'VENDA',modelo:'São Paulo II',tam:'G',qtd:1,preco:170,total:170,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-24',tipo:'VENDA',modelo:'Botafogo Preta',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-24',tipo:'VENDA',modelo:'Corinthians Preta',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-24',tipo:'VENDA',modelo:'Vasco Retro',tam:'G',qtd:1,preco:180,total:180,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-24',tipo:'VENDA',modelo:'Brasil Retro 94',tam:'G',qtd:1,preco:200,total:200,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-24',tipo:'VENDA',modelo:'Brasil Retro Ronaldo',tam:'M',qtd:1,preco:190,total:190,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-24',tipo:'VENDA',modelo:'Flamengo Beiseboll',tam:'M',qtd:1,preco:190,total:190,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-25',tipo:'VENDA',modelo:'Flamengo Offwhite',tam:'G',qtd:1,preco:170,total:170,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-25',tipo:'VENDA',modelo:'Flamengo Offwhite',tam:'M',qtd:1,preco:190,total:190,conta:'Banco Clécio',mes:12,ano:2025},
+  {data:'2025-12-28',tipo:'VENDA',modelo:'Cruzeiro',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-28',tipo:'VENDA',modelo:'Corinthians Femin',tam:'M',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2025-12-29',tipo:'VENDA',modelo:'Corinthians Player',tam:'G',qtd:1,preco:210,total:210,conta:'Banco Luis',mes:12,ano:2025},
+  {data:'2026-01-04',tipo:'VENDA',modelo:'Flameno Beisebol',tam:'M',qtd:1,preco:190,total:190,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-04',tipo:'VENDA',modelo:'Flameno Rubro',tam:'M',qtd:1,preco:170,total:170,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-04',tipo:'VENDA',modelo:'Bayer 125',tam:'G',qtd:1,preco:190,total:190,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-04',tipo:'VENDA',modelo:'Vasco',tam:'M',qtd:1,preco:170,total:170,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-04',tipo:'VENDA',modelo:'Real Madrid Azul 25/26',tam:'G',qtd:1,preco:180,total:180,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-05',tipo:'VENDA',modelo:'Brasil 2002',tam:'G',qtd:1,preco:190,total:190,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-05',tipo:'VENDA',modelo:'Xiao',tam:'',qtd:1,preco:81.63,total:81.63,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-05',tipo:'VENDA',modelo:'Xiao',tam:'',qtd:1,preco:81.9,total:81.9,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-05',tipo:'VENDA',modelo:'Botafogo Preta',tam:'M',qtd:1,preco:170,total:170,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-06',tipo:'VENDA',modelo:'Vasco Retro',tam:'G',qtd:1,preco:200,total:200,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-07',tipo:'COMPRA',modelo:'Vivi 7 Camisas Xtransfer',tam:'',qtd:1,preco:424.92,total:424.92,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-07',tipo:'COMPRA',modelo:'Vivi 7 Camisas Shopee',tam:'',qtd:1,preco:323.86,total:323.86,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-08',tipo:'VENDA',modelo:'Flamengo Rubro',tam:'M',qtd:1,preco:170,total:170,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-08',tipo:'VENDA',modelo:'Alemanha Jogador',tam:'G',qtd:1,preco:210,total:210,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-08',tipo:'VENDA',modelo:'Brasil Retro Ronaldo',tam:'M',qtd:1,preco:200,total:200,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-08',tipo:'VENDA',modelo:'Bayern Branca',tam:'G',qtd:1,preco:65,total:65,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-09',tipo:'COMPRA',modelo:'Vivi 5 Camisas Xtransfer',tam:'',qtd:1,preco:303.54,total:303.54,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-09',tipo:'COMPRA',modelo:'Vivi 5 Camisas Shopee',tam:'',qtd:1,preco:247.95,total:247.95,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-11',tipo:'VENDA',modelo:'Brasil 2002',tam:'G',qtd:1,preco:175,total:175,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-15',tipo:'DESPESA',modelo:'Meta Ads',tam:'',qtd:1,preco:35,total:35,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-16',tipo:'VENDA',modelo:'São Paulo',tam:'M',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-16',tipo:'VENDA',modelo:'Real Madrid',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-16',tipo:'VENDA',modelo:'Xiao',tam:'',qtd:1,preco:81.95,total:81.95,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-17',tipo:'VENDA',modelo:'Flamengo Offwhite',tam:'M',qtd:1,preco:190,total:190,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-17',tipo:'VENDA',modelo:'Flamengo 100 Anos',tam:'G',qtd:1,preco:190,total:190,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-18',tipo:'VENDA',modelo:'Brasil 98 R9',tam:'G',qtd:1,preco:190,total:190,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-21',tipo:'COMPRA',modelo:'Artilheiro Wear',tam:'',qtd:1,preco:5562,total:5562,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-25',tipo:'VENDA',modelo:'Mamba Nba',tam:'M',qtd:1,preco:250,total:250,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-25',tipo:'VENDA',modelo:'Lakers Lebron',tam:'G',qtd:1,preco:250,total:250,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-25',tipo:'VENDA',modelo:'Alemanha Jogador',tam:'G',qtd:1,preco:210,total:210,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-26',tipo:'VENDA',modelo:'Flamengo Rubro',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-26',tipo:'VENDA',modelo:'Flamengo Offwhite',tam:'M',qtd:1,preco:190,total:190,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-26',tipo:'VENDA',modelo:'Vasco Branca',tam:'P',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-01-29',tipo:'VENDA',modelo:'Corinthians Fem',tam:'P',qtd:1,preco:160,total:160,conta:'Banco Clécio',mes:1,ano:2026},
+  {data:'2026-01-30',tipo:'VENDA',modelo:'Okc Branca',tam:'G',qtd:1,preco:250,total:250,conta:'Banco Luis',mes:1,ano:2026},
+  {data:'2026-02-01',tipo:'VENDA',modelo:'Chelsea',tam:'G',qtd:1,preco:170,total:170,conta:'Banco Clécio',mes:2,ano:2026},
+  {data:'2026-02-01',tipo:'VENDA',modelo:'Corinthians Preta',tam:'M',qtd:1,preco:150,total:150,conta:'Banco Clécio',mes:2,ano:2026},
+  {data:'2026-02-02',tipo:'COMPRA',modelo:'Pantoja',tam:'',qtd:1,preco:3739,total:3739,conta:'Banco Luis',mes:2,ano:2026},
+  {data:'2026-02-19',tipo:'VENDA',modelo:'Corinthians Branca',tam:'M',qtd:1,preco:170,total:170,conta:'Banco Luis',mes:2,ano:2026},
+  {data:'2026-02-21',tipo:'VENDA',modelo:'Atletico MG',tam:'',qtd:1,preco:55,total:55,conta:'Banco Clécio',mes:2,ano:2026},
+  {data:'2026-02-22',tipo:'VENDA',modelo:'Barcelona Travis Scot',tam:'G',qtd:1,preco:190,total:190,conta:'Banco Clécio',mes:2,ano:2026},
+  {data:'2026-02-22',tipo:'VENDA',modelo:'Infantil Flamengo',tam:'',qtd:1,preco:55,total:55,conta:'Banco Clécio',mes:2,ano:2026},
+  {data:'2026-02-28',tipo:'DESPESA',modelo:'Meta Ads',tam:'',qtd:1,preco:43.24,total:43.24,conta:'Banco Clécio',mes:2,ano:2026},
+  {data:'2026-03-03',tipo:'VENDA',modelo:'Brasil Retro Ronaldo 98',tam:'G',qtd:1,preco:190,total:190,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-03',tipo:'VENDA',modelo:'Corinthians Preta Laranja',tam:'M',qtd:1,preco:170,total:170,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-07',tipo:'VENDA',modelo:'Corinthians Preta Laranja',tam:'G',qtd:1,preco:170,total:170,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-09',tipo:'COMPRA',modelo:'Vivi',tam:'',qtd:1,preco:470.2,total:470.2,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-10',tipo:'COMPRA',modelo:'Copa',tam:'',qtd:1,preco:5930,total:5930,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-11',tipo:'VENDA',modelo:'Cruzeiro',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-11',tipo:'VENDA',modelo:'Brasil Azul Fem',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-13',tipo:'VENDA',modelo:'Brasil Azul Fem',tam:'M',qtd:1,preco:125,total:125,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-13',tipo:'VENDA',modelo:'Brasil Azul Fem',tam:'P',qtd:1,preco:125,total:125,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-13',tipo:'VENDA',modelo:'Brasil Azul Fem',tam:'GG',qtd:1,preco:250,total:250,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-13',tipo:'VENDA',modelo:'Brasil Azul Fem',tam:'GG',qtd:1,preco:250,total:250,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-13',tipo:'VENDA',modelo:'Brasil Azul',tam:'GG',qtd:1,preco:250,total:250,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-13',tipo:'VENDA',modelo:'Brasil Azul',tam:'GG',qtd:3,preco:250,total:750,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-13',tipo:'VENDA',modelo:'Brasil Azul',tam:'G',qtd:2,preco:250,total:625,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-13',tipo:'VENDA',modelo:'Brasil Azul',tam:'M',qtd:1,preco:250,total:375,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-13',tipo:'VENDA',modelo:'Brasil Azul',tam:'P',qtd:1,preco:250,total:250,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-13',tipo:'VENDA',modelo:'Brasil Azul',tam:'M',qtd:1,preco:160,total:160,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Masc',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Masc',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Masc',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Masc',tam:'M',qtd:1,preco:140,total:140,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Masc',tam:'M',qtd:1,preco:140,total:140,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Masc',tam:'M',qtd:1,preco:140,total:140,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Fem',tam:'M',qtd:1,preco:140,total:140,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Fem',tam:'M',qtd:1,preco:140,total:140,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Corinthians Preta Laranja',tam:'M',qtd:1,preco:150,total:150,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Jogador Amarela Masc',tam:'M',qtd:1,preco:150,total:150,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Masc',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Masc',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Fem',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Masc',tam:'M',qtd:1,preco:140,total:140,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Masc',tam:'G',qtd:3,preco:140,total:420,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul Masc',tam:'G',qtd:2,preco:140,total:280,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-14',tipo:'VENDA',modelo:'Brasil Azul',tam:'G',qtd:2,preco:140,total:280,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-16',tipo:'VENDA',modelo:'Santos Jogador',tam:'G',qtd:1,preco:190,total:190,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-16',tipo:'VENDA',modelo:'Palmeiras Verde',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-17',tipo:'VENDA',modelo:'Cruzeiro Branca',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-17',tipo:'VENDA',modelo:'Brasil Azul 94',tam:'G',qtd:1,preco:180,total:180,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-18',tipo:'VENDA',modelo:'Brasil 26/27 Azul Fem',tam:'M',qtd:1,preco:160,total:160,conta:'Banco Luis',mes:3,ano:2026},
+  {data:'2026-03-21',tipo:'DESPESA',modelo:'Meta Ads',tam:'',qtd:1,preco:62.61,total:62.61,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-26',tipo:'VENDA',modelo:'Real Madrid',tam:'G',qtd:1,preco:160,total:160,conta:'Banco Clécio',mes:3,ano:2026},
+  {data:'2026-03-26',tipo:'DESPESA',modelo:'Meta Ads',tam:'',qtd:1,preco:25.9,total:25.9,conta:'Banco Clécio',mes:3,ano:2026},
+];
+
+let selMes='all', selBanco='ambos';
+
+function fmt(n){
+  const abs=Math.abs(n);
+  const sign=n<0?'-':'';
+  return sign+'R$ '+abs.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function parseLabel(label){
+  const map={Jan:1,Fev:2,Mar:3,Abr:4,Mai:5,Jun:6,Jul:7,Ago:8,Set:9,Out:10,Nov:11,Dez:12};
+  const[m,y]=label.split('/');
+  return[map[m],2000+parseInt(y)];
+}
+function toggleSection(bodyId,toggleId){
+  const body=document.getElementById(bodyId);
+  const btn=document.getElementById(toggleId);
+  const collapsed=body.classList.toggle('collapsed');
+  btn.textContent=collapsed?'▼ Expandir':'▲ Recolher';
+}
+function buildMonthNav(){
+  const nav=document.getElementById('monthNav');
+  nav.innerHTML='';
+  const ab=document.createElement('button');
+  ab.className='month-btn all-btn'+(selMes==='all'?' active':'');
+  ab.textContent='Todos';
+  ab.onclick=()=>{selMes='all';render()};
+  nav.appendChild(ab);
+  DATA.meses.forEach((m,i)=>{
+    const b=document.createElement('button');
+    b.className='month-btn'+(selMes===i?' active':'');
+    b.textContent=m.label;
+    b.onclick=()=>{selMes=i;render()};
+    nav.appendChild(b);
+  });
+}
+function buildKPIs(){
+  const grid=document.getElementById('kpiGrid');
+  grid.innerHTML='';
+  let lf=LANCS.filter(l=>{
+    if(selMes==='all')return true;
+    const m=DATA.meses[selMes];
+    const[mn,an]=parseLabel(m.label);
+    return l.mes===mn&&l.ano===an;
+  });
+  const rec=lf.filter(l=>l.tipo==='VENDA').reduce((s,l)=>s+l.total,0);
+  const cus=lf.filter(l=>l.tipo==='COMPRA').reduce((s,l)=>s+l.total,0);
+  const dep=lf.filter(l=>l.tipo==='DESPESA').reduce((s,l)=>s+l.total,0);
+  const ll=rec-cus-dep;
+  const vnd=Math.round(lf.filter(l=>l.tipo==='VENDA').reduce((s,l)=>s+l.qtd,0));
+  const mar=rec>0?(ll/rec*100).toFixed(1):'0.0';
+  const idx=selMes==='all'?DATA.meses.length-1:selMes;
+  const fc_c=DATA.meses[idx].fluxo_clecio;
+  const fc_l=DATA.meses[idx].fluxo_luis;
+  const subSaldo=selMes==='all'?'Saldo acumulado (Mar/26)':'Saldo acumulado';
+  [
+    {label:'Receita (Vendas)',val:fmt(rec),cls:'green',vc:rec>=0?'pos':'neg',sub:selMes==='all'?'Total período':'Mês selecionado'},
+    {label:'Custo (Compras)',val:fmt(cus),cls:'red',vc:'neg',sub:selMes==='all'?'Total período':'Mês selecionado'},
+    {label:'Lucro Líquido',val:fmt(ll),cls:ll>=0?'green':'red',vc:ll>=0?'pos':'neg',sub:`Margem: ${mar}%`},
+    {label:'Peças Vendidas',val:vnd,cls:'gold',vc:'gold',sub:'unidades no período'},
+    {label:'Saldo Banco Clécio',val:fmt(fc_c),cls:'blue',vc:fc_c>=0?'pos':'neg',sub:subSaldo},
+    {label:'Saldo Banco Luis',val:fmt(fc_l),cls:'purple',vc:fc_l>=0?'pos':'neg',sub:subSaldo},
+  ].forEach(k=>{
+    const d=document.createElement('div');
+    d.className=`kpi-card ${k.cls}`;
+    d.innerHTML=`<div class="kpi-label">${k.label}</div><div class="kpi-value ${k.vc}">${k.val}</div><div class="kpi-sub">${k.sub}</div>`;
+    grid.appendChild(d);
+  });
+}
+function buildPLChart(){
+  const el=document.getElementById('plChart');
+  el.innerHTML='';
+  const ms=selMes==='all'?DATA.meses.filter(m=>m.receita>0||m.custo>0):[DATA.meses[selMes]];
+  const maxV=Math.max(...ms.map(m=>Math.max(m.receita,m.custo)),1);
+  const H=140;
+  ms.forEach(m=>{
+    const hR=m.receita>0?Math.max(3,m.receita/maxV*H):0;
+    const hC=m.custo>0?Math.max(3,m.custo/maxV*H):0;
+    const hL=Math.abs(m.lucro_liquido)>0?Math.max(3,Math.abs(m.lucro_liquido)/maxV*H):0;
+    const llColor=m.lucro_liquido>=0?'#c9a227':'#e74c3c';
+    const g=document.createElement('div');
+    g.className='pl-group';
+    g.innerHTML=`
+      <div class="pl-bars">
+        <div class="pl-bar" style="height:${hR}px;background:#2ecc71;opacity:.85" data-tip="${fmt(m.receita)}"></div>
+        <div class="pl-bar" style="height:${hC}px;background:#e74c3c;opacity:.85" data-tip="${fmt(m.custo)}"></div>
+        <div class="pl-bar" style="height:${hL}px;background:${llColor}" data-tip="${fmt(m.lucro_liquido)}"></div>
+      </div>
+      <div class="pl-month-label">${m.label}</div>
+      <div class="pl-ll" style="color:${llColor}">${fmt(m.lucro_liquido)}</div>`;
+    el.appendChild(g);
+  });
+}
+function buildBarChart(id,items,key,color){
+  const el=document.getElementById(id);
+  el.innerHTML='';
+  if(!items.length){el.innerHTML='<div class="no-data">Sem dados</div>';return}
+  const max=Math.max(...items.map(i=>i[key]),1);
+  items.forEach(item=>{
+    const pct=item[key]/max*100;
+    const vs=typeof item[key]==='number'&&item[key]>100?fmt(item[key]):item[key];
+    const row=document.createElement('div');
+    row.className='bar-row';
+    row.innerHTML=`
+      <div class="bar-label" title="${item.modelo||''}">${item.modelo||''}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${pct}%;background:${color}28;border-right:2px solid ${color}">
+          <span class="bar-val" style="color:${color}">${vs}</span>
+        </div>
+      </div>`;
+    el.appendChild(row);
+  });
+}
+function buildTopVendas(){
+  let lancs=LANCS.filter(l=>l.tipo==='VENDA');
+  if(selMes!=='all'){const m=DATA.meses[selMes];const[mn,an]=parseLabel(m.label);lancs=lancs.filter(l=>l.mes===mn&&l.ano===an)}
+  if(selBanco!=='ambos'){const b=selBanco==='clecio'?'Banco Clécio':'Banco Luis';lancs=lancs.filter(l=>l.conta===b)}
+  const agg={};
+  lancs.forEach(l=>{if(l.modelo)agg[l.modelo]=(agg[l.modelo]||0)+l.qtd});
+  const sorted=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([modelo,qtd])=>({modelo,qtd}));
+  buildBarChart('topVendasChart',sorted,'qtd','#2ecc71');
+}
+function buildEstoque(){
+  const total=170; // total real conforme planilha
+  document.getElementById('estoqueTotalVal').textContent=total;
+  document.getElementById('estoqueModelos').textContent=DATA.estoque.length;
+  const grid=document.getElementById('estoqueGrid');
+  grid.innerHTML='';
+  DATA.estoque.forEach(e=>{
+    const item=document.createElement('div');
+    item.className='estoque-item';
+    item.innerHTML=`<div class="estoque-name">${e.modelo}</div><div class="estoque-qty">${e.total}</div>`;
+    grid.appendChild(item);
+  });
+}
+function setBanco(b,el){
+  selBanco=b;
+  document.querySelectorAll('.banco-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  buildLancamentos();buildTopVendas();
+}
+function buildLancamentos(){
+  const tbody=document.getElementById('lancamentosBody');
+  tbody.innerHTML='';
+  let filtered=LANCS.filter(l=>{
+    if(selMes!=='all'){const m=DATA.meses[selMes];const[mn,an]=parseLabel(m.label);if(l.mes!==mn||l.ano!==an)return false}
+    if(selBanco!=='ambos'){const b=selBanco==='clecio'?'Banco Clécio':'Banco Luis';if(l.conta!==b)return false}
+    return true;
+  }).sort((a,b)=>b.data.localeCompare(a.data));
+  const ml=selMes==='all'?'Todos os meses':DATA.meses[selMes].label;
+  const bl=selBanco==='ambos'?'Ambos':(selBanco==='clecio'?'Banco Clécio':'Banco Luis');
+  document.getElementById('periodLabel').textContent=`${ml} · ${bl} · ${filtered.length} registros`;
+  const tm={VENDA:'tag-venda',COMPRA:'tag-compra',DESPESA:'tag-despesa',TRANSFERÊNCIA:'tag-transf'};
+  filtered.forEach(l=>{
+    const isP=l.tipo==='VENDA',isN=l.tipo==='COMPRA'||l.tipo==='DESPESA';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td class="mono">${l.data}</td>
+      <td><span class="tag ${tm[l.tipo]||'tag-transf'}">${l.tipo}</span></td>
+      <td>${l.modelo||'—'}</td>
+      <td style="color:var(--muted)">${l.tamanho||'—'}</td>
+      <td class="mono">${l.qtd}</td>
+      <td class="mono">${l.preco>0?fmt(l.preco):'—'}</td>
+      <td class="mono ${isP?'pos':isN?'neg':''}">${fmt(l.total)}</td>
+      <td style="color:var(--muted);font-size:11px">${l.conta}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+function render(){
+  buildMonthNav();buildKPIs();buildPLChart();
+  buildTopVendas();
+  buildBarChart('topEstoqueChart',DATA.estoque.slice(0,8),'total','#c9a227');
+  buildLancamentos();
+}
+buildEstoque();
+render();
+</script>
+</body>
+</html>
